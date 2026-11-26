@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ressonância: Ecos de um Mundo Perdido</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0a24;--p:#7c5cff;--t:#2fd1c5;--g:#e8b84a;--card:#1a1850;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 50% 20%,#2a1d6e,var(--bg) 70%);color:#f2efff;font-family:"Courier New",monospace;overflow:hidden;user-select:none;touch-action:manipulation}
+.scr{display:none;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;overflow:auto;text-align:center}
+.scr.on{display:flex}
+h1{font-size:clamp(26px,7vw,52px);margin:0;color:var(--g);text-shadow:0 0 18px var(--p),3px 3px 0 #4b2fb8;letter-spacing:3px}
+h2{margin:0;color:var(--t)}
+.sub{color:var(--t);margin:0 0 8px}
+button{font:inherit;font-weight:bold;color:#fff;background:linear-gradient(#5b3fe0,#3a28a0);border:3px solid var(--g);border-radius:6px;padding:12px 22px;cursor:pointer;min-width:200px;box-shadow:0 4px 0 #1d1260;transition:transform .1s}
+button:hover{transform:translateY(-2px);filter:brightness(1.2)}button:active{transform:translateY(2px)}
+button:disabled{opacity:.4;cursor:not-allowed;filter:none;transform:none}
+.sm{min-width:0;padding:8px 14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.card{background:var(--card);border:3px solid var(--p);border-radius:8px;padding:12px;width:210px}
+.card.sel{border-color:var(--g);box-shadow:0 0 14px var(--g)}
+.card p{font-size:13px;margin:6px 0}
+.sw{width:30px;height:30px;min-width:0;padding:0;border-width:2px}
+canvas{background:#10133a}
+#gw{padding:0;gap:0;justify-content:flex-start}
+#hud{display:flex;gap:14px;align-items:center;padding:8px;width:100%;justify-content:center;background:#0008;font-size:14px;flex-wrap:wrap}
+#cv{width:100%;max-width:min(100%,calc((100vh - 190px)*1.818));image-rendering:pixelated;border:3px solid var(--p)}
+#cv.rec{border-color:#ff4455}
+#ctl{display:none;width:100%;justify-content:space-between;padding:10px 14px}
+@media (pointer:coarse){#ctl{display:flex}}
+#ctl button{min-width:0;width:64px;height:64px;font-size:24px;padding:0;border-radius:50%}
+#ov{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5}
+#ov.on{display:flex}
+.world{width:100%;max-width:640px;background:#ffffff10;border-radius:8px;padding:8px}
+.lv{min-width:0;width:54px;height:54px;padding:0}
+</style></head><body>
+
+<div id="menu" class="scr on">
+<h1>RESSONÂNCIA</h1><p class="sub">Ecos de um Mundo Perdido</p>
+<canvas id="bg" width="320" height="120" style="width:min(90vw,480px);border-radius:8px"></canvas>
+<button onclick="show('map')">JOGAR</button>
+<button onclick="show('chars')">PERSONAGENS</button>
+<button onclick="show('cult')">CULTURA CAPIXABA</button>
+<button onclick="tg()" id="sndb">SOM: LIGADO</button>
+<button onclick="show('cred')">CRÉDITOS</button>
+</div>
+
+<div id="map" class="scr"><h2>Escolha a fase</h2>
+<div id="worlds" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:8px"></div>
+<p style="font-size:12px;max-width:560px">Nesta versão: Mundo 1 completo (fases 1 a 6) jogável. Os mundos 2 a 5 (fases 7 a 30) ainda não foram desenvolvidos e permanecem bloqueados.</p>
+<button class="sm" onclick="show('menu')">VOLTAR</button></div>
+
+<div id="chars" class="scr"><h2>PERSONAGENS</h2>
+<div class="row" id="cards"></div>
+<div class="card" style="width:min(92vw,460px)"><canvas id="pv" width="64" height="64" style="width:128px;height:128px;image-rendering:pixelated"></canvas>
+<p id="pvt"></p><div class="row" id="sws"></div>
+<div class="row" style="margin-top:8px"><button class="sm" onclick="acc()">ACESSÓRIO: <span id="accn"></span></button></div></div>
+<div class="row"><button class="sm" onclick="sv();show('menu')">SALVAR PERSONALIZAÇÃO</button></div></div>
+
+<div id="cult" class="scr"><h2>CULTURA CAPIXABA</h2>
+<div class="row" id="cc"></div>
+<p style="font-size:12px;max-width:600px">Textos de apoio. A equipe deve conferir cada informação em fontes oficiais (IPHAN, prefeituras, museus) antes da mostra.</p>
+<button class="sm" onclick="show('menu')">VOLTAR</button></div>
+
+<div id="cred" class="scr"><h2>CRÉDITOS</h2>
+<p>Equipe de alunos do SEST SENAT.<br>Protótipo gerado com apoio de inteligência artificial (Claude, Anthropic).<br>Arte e sons gerados por código, sem recursos de terceiros.</p>
+<button class="sm" onclick="show('menu')">VOLTAR</button></div>
+
+<div id="gw" class="scr">
+<div id="hud"><span id="hw"></span><span id="hl"></span><span id="hc"></span><span id="ht"></span><span id="he"></span>
+<button class="sm" onclick="pause()">PAUSA</button></div>
+<canvas id="cv" width="640" height="352"></canvas>
+<div id="ctl"><div class="row"><button id="bl">◀</button><button id="br">▶</button></div>
+<div class="row"><button id="be">●</button><button id="bj">▲</button></div></div></div>
+
+<div id="ov"><h2 id="ovt"></h2><p id="ovp"></p><div class="row" id="ovb"></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const CH=[{n:'Lia',t:'Guardiã dos Ecos',d:'Explora as ilhas flutuantes e domina os ecos temporais.'},
+{n:'Caíque',t:'Protetor do Mangue',d:'Conhece cada raiz e cada caranguejo do manguezal.'},
+{n:'Nina',t:'Aprendiz de Artesã',d:'Aprende com as paneleiras a moldar o barro e o tempo.'},
+{n:'Téo',t:'Viajante das Montanhas',d:'Escala trilhas e cavernas em busca de cristais.'}];
+const COLS=['#7c5cff','#2fd1c5','#e8b84a','#ff6b8b','#4a8bff','#59c75a'],ACC=['Nenhum','Chapéu','Óculos'];
+let S;try{S=JSON.parse(localStorage.getItem('rsn'))}catch(e){}
+S=Object.assign({cul:{},sc:{},ch:0,col:[0,1,2,4],acc:[0,0,0,0],done:{},snd:1},S||{});
+function sv(){try{localStorage.setItem('rsn',JSON.stringify(S))}catch(e){}}
+function show(id){document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));$('#'+id).classList.add('on');
+ if(id=='map')buildMap();if(id=='chars')buildChars();if(id=='cult')buildCult()}
+/* áudio */
+let AC;function beep(f,d=.1,tp='square',v=.07){if(!S.snd)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=tp;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function tg(){S.snd=!S.snd;sv();$('#sndb').textContent='SOM: '+(S.snd?'LIGADO':'DESLIGADO');beep(600)}
+$('#sndb').textContent='SOM: '+(S.snd?'LIGADO':'DESLIGADO');
+document.addEventListener('click',e=>{if(e.target.closest('button')){beep(440,.06);e.target.closest('button').blur()}});
+/* desenho de personagem */
+function drawCh(c,x,y,i,w,h,ghost){c.save();if(ghost)c.globalAlpha=.55;const k=COLS[S.col[i]],u=w/20;
+ c.fillStyle=k;c.fillRect(x,y+h*.38,w,h*.5);c.fillStyle='#3b2a6b';c.fillRect(x+u*3,y+h*.88,u*5,h*.12);c.fillRect(x+u*12,y+h*.88,u*5,h*.12);
+ c.fillStyle='#f3c9a0';c.fillRect(x+u*3,y,u*14,h*.4);c.fillStyle='#222';c.fillRect(x+u*6,y+h*.15,u*2,u*2);c.fillRect(x+u*12,y+h*.15,u*2,u*2);
+ if(S.acc[i]==1){c.fillStyle='#e8b84a';c.fillRect(x,y-h*.05,w,h*.1);c.fillRect(x+u*4,y-h*.2,u*12,h*.17)}
+ if(S.acc[i]==2){c.fillStyle='#2fd1c5';c.fillRect(x+u*4,y+h*.12,u*12,u*3)}
+ if(ghost){c.strokeStyle='#fff';c.strokeRect(x,y,w,h)}c.restore()}
+/* personagens */
+function buildChars(){const a=$('#cards');a.innerHTML='';CH.forEach((c,i)=>{const d=document.createElement('div');d.className='card'+(S.ch==i?' sel':'');
+ d.innerHTML=`<canvas width="40" height="40" style="width:80px;height:80px;image-rendering:pixelated"></canvas><b>${c.n}</b><p>${c.t}</p><p>${c.d}</p><button class="sm">${S.ch==i?'ESCOLHIDO':'SELECIONAR'}</button>`;
+ drawCh(d.querySelector('canvas').getContext('2d'),12,4,i,16,32);d.querySelector('button').onclick=()=>{S.ch=i;sv();buildChars()};a.appendChild(d)});
+ const s=$('#sws');s.innerHTML='';COLS.forEach((k,j)=>{const b=document.createElement('button');b.className='sw';b.style.background=k;b.onclick=()=>{S.col[S.ch]=j;buildChars()};s.appendChild(b)});
+ const pc=$('#pv').getContext('2d');pc.clearRect(0,0,64,64);drawCh(pc,20,8,S.ch,24,48);$('#pvt').textContent=CH[S.ch].n+' — '+CH[S.ch].t;$('#accn').textContent=ACC[S.acc[S.ch]]}
+function acc(){S.acc[S.ch]=(S.acc[S.ch]+1)%3;buildChars()}
+/* cultura */
+const CU=[['Pedra Azul','Domingos Martins','Formação rochosa famosa do interior capixaba, cuja cor muda conforme a luz do dia. Inspira o Mundo 3.'],
+['Convento da Penha','Vila Velha','Santuário no alto de um morro, fundado no século XVI por franciscanos. Inspira o Mundo 4.'],
+['Paneleiras de Goiabeiras','Vitória','Ofício tradicional de modelar panelas de barro, reconhecido como patrimônio cultural imaterial pelo IPHAN. Inspira missões do Mundo 5.'],
+['Moqueca capixaba','Espírito Santo','Prato de peixe preparado na panela de barro, temperado com urucum (colorau) e sem dendê.'],
+['Manguezal','Litoral capixaba','Berçário de caranguejos, peixes e aves. Proteger o mangue equilibra todo o ecossistema costeiro. Mundo 2.']];
+function buildCult(){const a=$('#cc');a.innerHTML='';CU.concat(LV.map((l,i)=>S.cul[i]?[l.k[0],'Fase '+(i+1),l.k[1]]:null).filter(Boolean)).forEach(c=>{const d=document.createElement('div');d.className='card';d.style.width='250px';d.innerHTML=`<b style="color:var(--g)">${c[0]}</b><p>📍 ${c[1]}</p><p>${c[2]}</p>`;a.appendChild(d)})}
+/* mapa */
+const WN=['Litoral Capixaba','Manguezal Vivo','Caminhos de Pedra Azul','Memórias de Vila Velha','Festa e Sabores Capixabas'];
+function buildMap(){const a=$('#worlds');a.innerHTML='';WN.forEach((n,w)=>{const d=document.createElement('div');d.className='world';let st=0;for(let i=0;i<6;i++)st+=(S.done[w*6+i]||0);
+ d.innerHTML=`<b>Mundo ${w+1} — ${n}</b> <small>★ ${st}/18</small><div class="row" style="margin-top:6px"></div>`;
+ for(let i=0;i<6;i++){const n=w*6+i,b=document.createElement('button');b.className='lv';const pl=n<LV.length,un=pl&&(n==0||S.done[n-1]);b.disabled=!un;
+  b.innerHTML=un?(n+1)+'<br><small>'+'★'.repeat(S.done[n]||0)+'</small>':'🔒';if(un)b.onclick=()=>start(n);d.lastChild.appendChild(b)}a.appendChild(d)})}
+/* fases */
+const LV=[{"t": "Primeiros Ecos", "m": ["####################", "#..................#", "#..................#", "#.............C....#", "#............###...#", "#.........C........#", "#........###.......#", "#.....C............#", "#....###...........#", "#P.C.......SS.KC..X#", "####################"], "h": [[0, "← → ou A D: andar"], [60, "ESPAÇO: pular e subir nas plataformas"], [250, "Espinhos! Pule por cima deles"], [430, "Pegue os cristais e entre no portal roxo. (Opcional: E grava um eco)"]], "k": ["Litoral do Espírito Santo", "O litoral capixaba reúne praias, ilhas e costões rochosos, e comunidades pesqueiras vivem do mar há gerações."], "par": 60}, {"t": "Caminhos da Maré", "m": ["####################", "#..................#", "#..................#", "#..................#", "#..................#", "#.........D........#", "#.........D........#", "#.........D........#", "#.........D........#", "#P..B..C..D..K.C.X.#", "####################"], "h": [[0, "ECO: aperte E, vá até a placa azul, aperte E de novo. O eco fica na placa e segura a porta"], [300, "A porta abriu! Siga até a saída"]], "k": ["A maré", "A maré dita o ritmo da pesca e da vida no mangue: pescadores e marisqueiras aprendem a ler seus horários."], "par": 50}, {"t": "Memórias dos Pescadores", "m": ["####################", "#..................#", "#..................#", "#..................#", "#..................#", "#..........D.......#", "#.......BC.D.......#", "#......###.D.......#", "#..........D.......#", "#P.B.......D.K.C.X.#", "####################"], "h": [[0, "Duas placas: deixe o ECO em uma e pise na outra"], [200, "Depois da 2ª placa a porta fica aberta por 4s: corra!"]], "k": ["Pesca artesanal", "A pesca artesanal usa canoas, barcos pequenos e redes; o saber é passado entre gerações nas comunidades costeiras."], "par": 60}, {"t": "Ilha Fragmentada", "m": ["####################", "#..................#", "#..................#", "#..................#", "#..................#", "#.......D..........#", "#.......D..........#", "#.....B.D..........#", "#....###D..........#", "#P.B....D..SS.KC.X.#", "####################"], "h": [[0, "Eco na placa do chão, você na placa da plataforma"], [250, "A porta fica aberta 4s. Pule os espinhos!"]], "k": ["Vitória, cidade-ilha", "Vitória está em grande parte sobre uma ilha, cercada por baía e manguezal."], "par": 60}, {"t": "O Segredo das Conchas", "m": ["####################", "#..................#", "#..................#", "#................C.#", "#................###", "#........D....C....#", "#........D....##...#", "#........D.C.......#", "#........D.##......#", "#P.B.....D..SS.K..X#", "####################"], "h": [[0, "Deixe o ECO na placa para abrir a porta"], [300, "Suba as plataformas e pegue os cristais"]], "k": ["Sururu e mariscos", "Sururu e outros mariscos fazem parte da culinária e do sustento de comunidades litorâneas capixabas."], "par": 75}, {"t": "Guardião do Litoral", "m": ["####################", "#..................#", "#..................#", "#..................#", "#......C...........#", "#.......B..D.......#", "#......##..D.......#", "#..........D.......#", "#...##.....D.......#", "#P.B.......D.SS.KCX#", "####################"], "h": [[0, "Desafio final: eco na placa do chão, suba até a outra placa"], [300, "Corra pela porta e pule os espinhos!"]], "k": ["Tartarugas-marinhas", "Praias capixabas como Regência recebem desovas de tartarugas-marinhas, protegidas por projetos de conservação."], "par": 75}];
+const T=32,W=20,H=28;
+let kk=0,openT=0,sp,msg='',mt=0,g,p,eo,rec,lvN,cr,tot,time,open,keys={},run=0,won=0,last=0,cl;
+function start(n){lvN=n;g=LV[n].m.map(r=>r.split(''));cr=0;tot=0;g.forEach((r,y)=>r.forEach((c,x)=>{if(c=='P'){p={x:x*T+6,y:y*T+4,vx:0,vy:0,on:0};r[x]='.'}if(c=='C')tot++}));
+ keys={};kk=0;openT=0;msg=['Fase '+(n+1)+' — '+LV[n].t,'Procure o item cultural '+KI[n]+' ('+LV[n].k[0]+') para liberar o portal.'];mt=6;acc2=0;sp={x:p.x,y:p.y};$('#cv').classList.remove('rec');eo=null;rec=null;time=0;won=0;run=1;open=0;$('#ov').classList.remove('on');show('gw');
+ $('#hw').textContent=WN[(n/6)|0];$('#hl').textContent='Fase '+(n+1)+': '+LV[n].t;
+ $('#he').textContent=n==0?'Setas/A-D movem, Espaço pula':'E grava o eco; E de novo encerra';last=performance.now();cl=null}
+function sol(c,r){const k=(g[r]||[])[c];return k=='#'||(k=='D'&&!open)||k===undefined}
+function hit(o){for(let r=Math.floor(o.y/T);r<=Math.floor((o.y+H-.01)/T);r++)for(let c=Math.floor(o.x/T);c<=Math.floor((o.x+W-.01)/T);c++)if(sol(c,r))return 1;return 0}
+function ov(a,b){return a.x<b.x+W&&a.x+W>b.x&&a.y<b.y+H&&a.y+H>b.y}
+function tileHit(o,c,r){return o.x<c*T+T&&o.x+W>c*T&&o.y<r*T+T&&o.y+H>r*T}
+function step(){time+=1/60;
+ /* botões e portas */
+ let all=1,any=0;g.forEach((r,y)=>r.forEach((c,x)=>{if(c=='B'){any=1;const on=tileHit(p,x,y)||(eo&&tileHit(eo,x,y));if(!on)all=0}}));
+ if(any&&all)openT=4;else openT=Math.max(0,openT-1/60);const o2=openT>0;if(o2!=!!open){open=o2?1:0;beep(open?700:300,.2)}
+ const L=keys.l,R=keys.r;p.vx=(R?1:0)*3-(L?1:0)*3;
+ if(keys.j&&p.on){p.vy=-10.2;p.on=0;beep(520,.1)}
+ p.x+=p.vx;if(hit(p)){p.x-=p.vx;const sx=Math.sign(p.vx);while(sx&&!hit({x:p.x+sx,y:p.y}))p.x+=sx}
+ p.vy=Math.min(p.vy+.5,10);p.y+=p.vy;p.on=0;if(hit(p)){const d=p.vy>0;p.y-=p.vy;let s=Math.sign(p.vy);while(!hit({x:p.x,y:p.y+s}))p.y+=s;if(d)p.on=1;p.vy=0}
+ if(rec){rec.push({x:p.x,y:p.y});if(rec.length>900)eco()}
+ if(eo&&eo.i<eo.path.length-1){eo.i++;const q=eo.path[eo.i];eo.x=q.x;eo.y=q.y}
+ g.forEach((r,y)=>r.forEach((c,x)=>{if(c=='C'&&tileHit(p,x,y)){r[x]='.';cr++;beep(900,.12,'triangle')}
+  if(c=='K'&&tileHit(p,x,y)){r[x]='.';S.cul[lvN]=1;kk=1;sv();msg=['Descoberta: '+LV[lvN].k[0],LV[lvN].k[1]];mt=9;beep(1200,.2,'triangle')}
+  if(c=='S'&&p.x<x*T+T-6&&p.x+W>x*T+6&&p.y+H>y*T+16)die();
+  if(c=='X'&&!won&&tileHit(p,x,y)){if(kk)finish();else if(mt<=0){msg=['Portal selado','Pegue o item cultural '+KI[lvN]+' desta fase para liberar o portal.'];mt=3;beep(200,.2)}}}));
+ if(mt>0)mt-=1/60;
+ {const h=LV[lvN].h;let s=h[0][1];h.forEach(q=>{if(p.x>=q[0])s=q[1]});$('#he').textContent=s}$('#hc').textContent='💎 '+cr+'/'+tot;$('#ht').textContent='⏱ '+time.toFixed(0)+'s'}
+function die(){p.x=sp.x;p.y=sp.y;p.vx=p.vy=0;rec=null;$('#cv').classList.remove('rec');beep(150,.3,'sawtooth')}
+function eco(){if(!rec){rec=[{x:p.x,y:p.y}];eo=null;$('#cv').classList.add('rec');beep(300,.15,'sawtooth')}
+ else{eo={path:rec,i:0,x:rec[0].x,y:rec[0].y};p.x=rec[0].x;p.y=rec[0].y;p.vy=0;rec=null;$('#cv').classList.remove('rec');beep(800,.2,'sawtooth')}}
+function finish(){won=1;run=0;const s=1+(cr==tot?1:0)+(time<LV[lvN].par?1:0);S.done[lvN]=Math.max(S.done[lvN]||0,s);beep(1000,.4,'triangle');
+ const sc=cr*100+Math.max(0,LV[lvN].par-(time|0))*10;S.sc[lvN]=Math.max(S.sc[lvN]||0,sc);sv();
+ ovShow('Fase concluída!','★'.repeat(s)+'☆'.repeat(3-s)+`\nPontuação: ${sc} • Tempo: ${time.toFixed(0)}s • Cristais: ${cr}/${tot}`,
+ [lvN+1<LV.length?['PRÓXIMA FASE',()=>start(lvN+1)]:null,['REPETIR',()=>start(lvN)],['MAPA',()=>{hideOv();show('map')}]])}
+function ovShow(t,p,bs){$('#ovt').textContent=t;$('#ovp').style.whiteSpace='pre-line';$('#ovp').textContent=p;const b=$('#ovb');b.innerHTML='';bs.filter(Boolean).forEach(([n,f])=>{const e=document.createElement('button');e.textContent=n;e.onclick=()=>{hideOv();f()};b.appendChild(e)});$('#ov').classList.add('on')}
+function hideOv(){$('#ov').classList.remove('on')}
+function pause(){if(!run)return;run=0;ovShow('Pausado','',[['CONTINUAR',()=>{run=1;cl=null;acc2=0;last=performance.now()}],['REINICIAR',()=>start(lvN)],['MENU',()=>show('menu')]])}
+/* render */
+const cv=$('#cv'),c2=cv.getContext('2d');
+const KI=['🛶','🌊','🕸️','🏝️','🐚','🐢'];
+const DEC=[[['☀️',560,64,44],['🌴',14,316,46],['🌴',592,316,42],['⛵',400,120,38],['🐚',250,316,22]],
+[['🌊',60,130,40],['🌊',500,100,36],['🦀',150,316,24],['🌴',596,316,42],['⛵',300,90,34]],
+[['🛶',50,316,42],['🕸️',210,70,40],['🐟',420,130,30],['🎣',570,316,32],['⛵',330,100,34]],
+[['🏝️',500,130,50],['🌿',40,316,30],['🌊',300,120,36],['🐚',600,316,24],['⛵',120,100,32]],
+[['🐚',30,316,34],['🦪',250,316,26],['🦀',470,316,24],['🌊',420,70,34],['🐟',90,130,28]],
+[['🌅',560,96,52],['🌴',14,316,46],['🌴',596,316,42],['🐢',300,316,40],['🌊',140,110,34]]];
+function scene(){const q=c2.createLinearGradient(0,0,0,352);q.addColorStop(0,'#1d1560');q.addColorStop(.55,'#5a3fd0');q.addColorStop(.8,'#2fd1c5');q.addColorStop(1,'#1a6fa0');c2.fillStyle=q;c2.fillRect(0,0,640,352);
+ for(let i=0;i<30;i++){c2.fillStyle='#ffffff33';c2.fillRect((i*97)%640,(i*53)%140,2,2)}
+ c2.strokeStyle='#ffffff44';c2.lineWidth=2;for(let r=0;r<4;r++){c2.beginPath();for(let x=0;x<=640;x+=8)c2.lineTo(x,262+r*14+Math.sin(x/20+time*2+r)*3);c2.stroke()}
+ (DEC[lvN]||[]).forEach(d=>{c2.font=d[3]+'px serif';c2.fillText(d[0],d[1],d[2])})}
+function banner(){if(!(mt>0)||!msg)return;c2.font='13px "Courier New",monospace';const ls=[];let l='';msg[1].split(' ').forEach(w=>{if(c2.measureText(l+w).width>570){ls.push(l);l=''}l+=w+' '});ls.push(l);
+ const h=34+ls.length*17;c2.fillStyle='#0b0a24ee';c2.fillRect(20,8,600,h);c2.strokeStyle='#e8b84a';c2.lineWidth=2;c2.strokeRect(20,8,600,h);
+ c2.fillStyle='#e8b84a';c2.font='bold 14px "Courier New",monospace';c2.fillText(msg[0],32,28);c2.fillStyle='#f2efff';c2.font='13px "Courier New",monospace';ls.forEach((t,i)=>c2.fillText(t,32,49+i*17))}
+function draw(){scene();
+ g.forEach((r,y)=>r.forEach((c,x)=>{const X=x*T,Y=y*T;
+  if(c=='#'){c2.fillStyle='#3a2f8f';c2.fillRect(X,Y,T,T);c2.fillStyle='#e8b84a';c2.fillRect(X,Y,T,5);c2.fillStyle='#fff6';c2.fillRect(X+6,Y+1,3,2);c2.fillRect(X+20,Y+2,3,2)}
+  if(c=='D'&&!open){c2.fillStyle='#8a6a1a';c2.fillRect(X+2,Y,4,T);c2.fillRect(X+26,Y,4,T);c2.strokeStyle='#9ff';c2.lineWidth=2;c2.beginPath();c2.moveTo(X+16,Y);c2.lineTo(X+16,Y+T);c2.moveTo(X+4,Y+8);c2.lineTo(X+28,Y+8);c2.moveTo(X+4,Y+24);c2.lineTo(X+28,Y+24);c2.moveTo(X+4,Y);c2.lineTo(X+28,Y+T);c2.moveTo(X+28,Y);c2.lineTo(X+4,Y+T);c2.stroke()}
+  if(c=='B'){c2.fillStyle=open?'#59c75a':'#2fd1c5';c2.beginPath();c2.arc(X+16,Y+T,13,Math.PI,0);c2.fill();c2.strokeStyle='#fff8';c2.lineWidth=1;for(let i=1;i<4;i++){c2.beginPath();c2.moveTo(X+16,Y+T);c2.lineTo(X+16+Math.cos(Math.PI+i*.78)*13,Y+T+Math.sin(Math.PI+i*.78)*13);c2.stroke()}}
+  if(c=='C'){c2.fillStyle='#4ae0ff';c2.beginPath();c2.moveTo(X+16,Y+4);c2.lineTo(X+24,Y+16);c2.lineTo(X+16,Y+28);c2.lineTo(X+8,Y+16);c2.fill();c2.fillStyle='#fff8';c2.fillRect(X+14,Y+8,3,6)}
+  if(c=='S'){c2.fillStyle='#ff6b8b';for(let i=0;i<3;i++){c2.beginPath();c2.moveTo(X+i*11,Y+T);c2.lineTo(X+i*11+5,Y+14);c2.lineTo(X+i*11+11,Y+T);c2.fill()}}
+  if(c=='K'){const b=Math.sin(time*4)*2;c2.fillStyle='#e8b84a55';c2.beginPath();c2.arc(X+16,Y+18+b,16,0,7);c2.fill();c2.font='24px serif';c2.fillText(KI[lvN],X+3,Y+26+b)}
+  if(c=='X'){const a=Math.sin(time*5)*3;c2.fillStyle=kk?'#c27bff':'#4a4470';c2.fillRect(X+4,Y,24,T);c2.fillStyle='#fff6';c2.fillRect(X+10,Y+4+a,12,T-8)}}));
+ if(eo)drawCh(c2,eo.x,eo.y,S.ch,W,H,1);
+ drawCh(c2,p.x,p.y,S.ch,W,H);banner()}
+function loop(t){requestAnimationFrame(loop);if(!$('#gw').classList.contains('on'))return;
+ if(run){cl=(cl||t);let d=Math.min(t-cl,50);cl=t;last+=d;let n=0;acc2+=d;while(acc2>=16.7&&n<4){step();acc2-=16.7;n++}}draw()}
+let acc2=0;requestAnimationFrame(loop);
+/* entradas */
+const K={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',' ':'j',ArrowUp:'j',w:'j'};
+addEventListener('keydown',e=>{if(K[e.key]){keys[K[e.key]]=1;e.preventDefault()}if(!$('#gw').classList.contains('on'))return;
+ if((e.key=='e'||e.key=='E')&&run&&!e.repeat)eco();if(e.key=='r'||e.key=='R')start(lvN);if(e.key=='Escape')pause()});
+addEventListener('keyup',e=>{if(K[e.key])keys[K[e.key]]=0});
+[['bl','l'],['br','r'],['bj','j']].forEach(([id,k])=>{const b=$('#'+id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>keys[k]=0))});
+$('#be').addEventListener('pointerdown',e=>{e.preventDefault();if(run)eco()});
+/* fundo do menu */
+const bc=$('#bg').getContext('2d');let bt=0;function bgd(){bt+=.03;bc.fillStyle='#14123f';bc.fillRect(0,0,320,120);
+ for(let i=0;i<3;i++){const x=40+i*100,y=60+Math.sin(bt+i*2)*8;bc.fillStyle='#4b3bb0';bc.fillRect(x-30,y,60,12);bc.fillStyle='#2fd1c5';bc.fillRect(x-30,y-3,60,4);
+  bc.fillStyle='#4ae0ff';bc.fillRect(x-3,y-16+Math.sin(bt*3+i)*2,6,12)}
+ drawCh(bc,148,34+Math.sin(bt*2)*2,S.ch,18,26);requestAnimationFrame(bgd)}bgd();
+</script></body></html>
